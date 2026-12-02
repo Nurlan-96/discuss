@@ -1,11 +1,12 @@
+
 @baseUrl = http://localhost:8080
 
 # Automatically extract JWTs from login responses
 @token = {{loginJohn.response.body.$.accessToken}}
 @otherToken = {{loginJane.response.body.$.accessToken}}
 
-# Replace with an ID returned by Create post
-@postId = YOUR_POST_ID
+# Automatically extract the ID from John's text post creation
+@postId = {{createTextPost.response.body.$.id}}
 
 
 ###########################################################
@@ -13,6 +14,7 @@
 ###########################################################
 
 ### Register John
+# Run only if John does not already exist
 POST {{baseUrl}}/api/v1/auth/register
 Content-Type: application/json
 
@@ -24,7 +26,7 @@ Content-Type: application/json
 }
 
 
-### Try registering John again
+### Try registering John again - expected 409
 POST {{baseUrl}}/api/v1/auth/register
 Content-Type: application/json
 
@@ -36,7 +38,7 @@ Content-Type: application/json
 }
 
 
-### Invalid registration
+### Invalid registration - expected 400
 POST {{baseUrl}}/api/v1/auth/register
 Content-Type: application/json
 
@@ -48,7 +50,7 @@ Content-Type: application/json
 }
 
 
-### Register with mismatched passwords
+### Register with mismatched passwords - expected 400
 POST {{baseUrl}}/api/v1/auth/register
 Content-Type: application/json
 
@@ -81,7 +83,7 @@ Content-Type: application/json
 }
 
 
-### Login with incorrect password
+### Login with incorrect password - expected 401
 POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
 
@@ -95,7 +97,7 @@ Content-Type: application/json
 # 2. USER PROFILE
 ###########################################################
 
-### Get current user without authentication
+### Get current user without authentication - expected 401
 GET {{baseUrl}}/api/v1/users/me
 
 
@@ -135,7 +137,7 @@ Content-Type: application/json
 }
 
 
-### Try invalid username
+### Try invalid username - expected 400
 PATCH {{baseUrl}}/api/v1/users/me
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -150,6 +152,7 @@ Content-Type: application/json
 ###########################################################
 
 ### Create text post
+# @name createTextPost
 POST {{baseUrl}}/api/v1/posts
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -199,7 +202,7 @@ Content-Type: application/json
 # 4. POSTS - VALIDATION
 ###########################################################
 
-### Create post without title
+### Create post without title - expected 400
 POST {{baseUrl}}/api/v1/posts
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -209,7 +212,7 @@ Content-Type: application/json
 }
 
 
-### Create post without content, URL or image
+### Create post without content, URL or image - expected 400
 POST {{baseUrl}}/api/v1/posts
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -219,7 +222,7 @@ Content-Type: application/json
 }
 
 
-### Create post with invalid URL
+### Create post with invalid URL - expected 400
 POST {{baseUrl}}/api/v1/posts
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -230,7 +233,7 @@ Content-Type: application/json
 }
 
 
-### Create post without authentication
+### Create post without authentication - expected 401
 POST {{baseUrl}}/api/v1/posts
 Content-Type: application/json
 
@@ -242,20 +245,43 @@ Content-Type: application/json
 
 ###########################################################
 # 5. POSTS - RETRIEVE
+# All GET requests in this section are PUBLIC
 ###########################################################
 
-### Get post by ID
+### Get all posts - default pagination and sorting
+GET {{baseUrl}}/api/v1/posts
+
+
+### Get newest posts - first page
+GET {{baseUrl}}/api/v1/posts?page=0&size=20&sort=newest
+
+
+### Get popular posts
+GET {{baseUrl}}/api/v1/posts?page=0&size=20&sort=popular
+
+
+### Get second page
+GET {{baseUrl}}/api/v1/posts?page=1&size=10&sort=newest
+
+
+### Invalid sorting option - expected 400
+GET {{baseUrl}}/api/v1/posts?page=0&size=20&sort=oldest
+
+
+### Invalid page - expected 400
+GET {{baseUrl}}/api/v1/posts?page=-1&size=20&sort=newest
+
+
+### Invalid page size - expected 400
+GET {{baseUrl}}/api/v1/posts?page=0&size=500&sort=newest
+
+
+### Get post by ID - public
 GET {{baseUrl}}/api/v1/posts/{{postId}}
-Authorization: Bearer {{token}}
 
 
-### Get nonexistent post
+### Get nonexistent post - expected 404
 GET {{baseUrl}}/api/v1/posts/000000000000000000000000
-Authorization: Bearer {{token}}
-
-
-### Get post without authentication
-GET {{baseUrl}}/api/v1/posts/{{postId}}
 
 
 ###########################################################
@@ -293,7 +319,7 @@ Content-Type: application/json
 }
 
 
-### Update post with invalid title
+### Update post with invalid title - expected 400
 PATCH {{baseUrl}}/api/v1/posts/{{postId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -303,7 +329,7 @@ Content-Type: application/json
 }
 
 
-### Update nonexistent post
+### Update nonexistent post - expected 404
 PATCH {{baseUrl}}/api/v1/posts/000000000000000000000000
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -313,7 +339,7 @@ Content-Type: application/json
 }
 
 
-### Update post without authentication
+### Update post without authentication - expected 401
 PATCH {{baseUrl}}/api/v1/posts/{{postId}}
 Content-Type: application/json
 
@@ -323,28 +349,11 @@ Content-Type: application/json
 
 
 ###########################################################
-# 7. POSTS - DELETE
-###########################################################
-
-### Delete post
-DELETE {{baseUrl}}/api/v1/posts/{{postId}}
-Authorization: Bearer {{token}}
-
-
-### Delete nonexistent post
-DELETE {{baseUrl}}/api/v1/posts/000000000000000000000000
-Authorization: Bearer {{token}}
-
-
-### Delete post without authentication
-DELETE {{baseUrl}}/api/v1/posts/{{postId}}
-
-
-###########################################################
-# 8. SECOND USER - OWNERSHIP TESTS
+# 7. SECOND USER - OWNERSHIP TESTS
 ###########################################################
 
 ### Register Jane
+# Run only if Jane does not already exist
 POST {{baseUrl}}/api/v1/auth/register
 Content-Type: application/json
 
@@ -367,7 +376,7 @@ Content-Type: application/json
 }
 
 
-### Jane tries to update John's post
+### Jane tries to update John's post - expected 403
 PATCH {{baseUrl}}/api/v1/posts/{{postId}}
 Authorization: Bearer {{otherToken}}
 Content-Type: application/json
@@ -377,6 +386,24 @@ Content-Type: application/json
 }
 
 
-### Jane tries to delete John's post
+### Jane tries to delete John's post - expected 403
 DELETE {{baseUrl}}/api/v1/posts/{{postId}}
 Authorization: Bearer {{otherToken}}
+
+
+###########################################################
+# 8. POSTS - DELETE
+###########################################################
+
+### Delete John's post
+# Destructive: permanently deletes the test post
+DELETE {{baseUrl}}/api/v1/posts/{{postId}}
+Authorization: Bearer {{token}}
+
+
+### Delete nonexistent post - expected 404
+DELETE {{baseUrl}}/api/v1/posts/000000000000000000000000
+Authorization: Bearer {{token}}
+
+### Delete post without authentication - expected 401
+DELETE {{baseUrl}}/api/v1/posts/{{postId}}
