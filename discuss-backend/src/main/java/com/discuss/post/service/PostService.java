@@ -1,11 +1,19 @@
+
 package com.discuss.post.service;
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.discuss.post.dto.CreatePostRequest;
+import com.discuss.post.dto.PostPageResponse;
 import com.discuss.post.dto.PostResponse;
 import com.discuss.post.dto.UpdatePostRequest;
 import com.discuss.post.exception.PostNotFoundException;
@@ -22,6 +30,7 @@ public class PostService {
         this.postRepository = postRepository;
     }
 
+    // CREATE POST
     public PostResponse createPost(
             String authorId,
             CreatePostRequest request) {
@@ -56,6 +65,7 @@ public class PostService {
         return mapToResponse(savedPost);
     }
 
+    // GET SINGLE POST
     public PostResponse getPost(String postId) {
 
         Post post = findPost(postId);
@@ -63,6 +73,7 @@ public class PostService {
         return mapToResponse(post);
     }
 
+    // UPDATE POST
     public PostResponse updatePost(
             String postId,
             String userId,
@@ -104,6 +115,7 @@ public class PostService {
         return mapToResponse(updatedPost);
     }
 
+    // DELETE POST
     public void deletePost(String postId, String userId) {
 
         Post post = findPost(postId);
@@ -113,6 +125,62 @@ public class PostService {
         postRepository.delete(post);
     }
 
+    // GET PAGINATED POSTS
+    public PostPageResponse getPosts(int page, int size, String sort) {
+
+        if (page < 0) {
+            throw new IllegalArgumentException(
+                    "Page cannot be negative."
+            );
+        }
+
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Page size must be between 1 and 100."
+            );
+        }
+
+        if (sort == null || sort.isBlank()) {
+            sort = "newest";
+        }
+
+        Sort sorting = switch (sort.toLowerCase(Locale.ROOT)) {
+
+            case "newest" -> Sort.by(
+                    Sort.Order.desc("createdAt"),
+                    Sort.Order.asc("id")
+            );
+
+            case "popular" -> Sort.by(
+                    Sort.Order.desc("score"),
+                    Sort.Order.asc("id")
+            );
+
+            default -> throw new IllegalArgumentException(
+                    "Unsupported sort option. Use 'newest' or 'popular'."
+            );
+        };
+
+        Pageable pageable = PageRequest.of(page, size, sorting);
+
+        Page<Post> postPage = postRepository.findAll(pageable);
+
+        List<PostResponse> posts = postPage.getContent()
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+
+        return new PostPageResponse(
+                posts,
+                postPage.getNumber(),
+                postPage.getSize(),
+                postPage.getTotalElements(),
+                postPage.getTotalPages(),
+                postPage.isLast()
+        );
+    }
+
+    // FIND POST
     private Post findPost(String postId) {
 
         return postRepository.findById(postId)
@@ -120,6 +188,7 @@ public class PostService {
                         new PostNotFoundException("Post not found"));
     }
 
+    // VERIFY POST OWNERSHIP
     private void verifyOwnership(Post post, String userId) {
 
         if (!post.getAuthorId().equals(userId)) {
@@ -129,6 +198,7 @@ public class PostService {
         }
     }
 
+    // VALIDATE POST CONTENT
     private void validatePostContent(
             String content,
             String url,
@@ -145,6 +215,7 @@ public class PostService {
         }
     }
 
+    // VALIDATE URL
     private void validateUrl(String value) {
 
         if (value == null) {
@@ -174,6 +245,7 @@ public class PostService {
         }
     }
 
+    // NORMALIZE OPTIONAL FIELDS
     private String normalizeOptional(String value) {
 
         if (value == null || value.isBlank()) {
@@ -183,6 +255,7 @@ public class PostService {
         return value.trim();
     }
 
+    // MAP POST TO RESPONSE DTO
     private PostResponse mapToResponse(Post post) {
 
         PostResponse response = new PostResponse();
