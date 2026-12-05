@@ -407,3 +407,53 @@ Authorization: Bearer {{token}}
 
 ### Delete post without authentication - expected 401
 DELETE {{baseUrl}}/api/v1/posts/{{postId}}
+
+### Create top-level comment
+# @name createComment
+POST {{baseUrl}}/api/v1/posts/{{postId}}/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "This is my first comment on this post."
+}
+
+###
+
+### Get comments (public)
+GET {{baseUrl}}/api/v1/posts/{{postId}}/comments?page=0&size=20&sort=oldest
+
+###
+
+### Create a reply
+# @name createReply
+POST {{baseUrl}}/api/v1/posts/{{postId}}/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "This is a reply to the first comment.",
+    "parentCommentId": "{{createComment.response.body.$.id}}"
+}
+
+###
+
+### Get replies (public)
+GET {{baseUrl}}/api/v1/comments/{{createComment.response.body.$.id}}/replies
+
+###
+
+### Update comment
+PATCH {{baseUrl}}/api/v1/comments/{{createComment.response.body.$.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "I updated my original comment."
+}
+
+###
+
+### Delete comment (soft delete)
+DELETE {{baseUrl}}/api/v1/comments/{{createComment.response.body.$.id}}
+Authorization: Bearer {{token}}

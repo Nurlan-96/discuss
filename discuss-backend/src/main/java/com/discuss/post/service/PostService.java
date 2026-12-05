@@ -1,4 +1,3 @@
-
 package com.discuss.post.service;
 
 import java.net.URI;
@@ -12,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import com.discuss.comment.repository.CommentRepository;
 import com.discuss.post.dto.CreatePostRequest;
 import com.discuss.post.dto.PostPageResponse;
 import com.discuss.post.dto.PostResponse;
@@ -25,9 +25,14 @@ import com.discuss.post.repository.PostRepository;
 public class PostService {
 
     private final PostRepository postRepository;
+    private final CommentRepository commentRepository;
 
-    public PostService(PostRepository postRepository) {
+    public PostService(
+            PostRepository postRepository,
+            CommentRepository commentRepository) {
+
         this.postRepository = postRepository;
+        this.commentRepository = commentRepository;
     }
 
     // CREATE POST
@@ -122,6 +127,8 @@ public class PostService {
 
         verifyOwnership(post, userId);
 
+        commentRepository.deleteByPostId(postId);
+
         postRepository.delete(post);
     }
 
@@ -146,19 +153,22 @@ public class PostService {
 
         Sort sorting = switch (sort.toLowerCase(Locale.ROOT)) {
 
-            case "newest" -> Sort.by(
-                    Sort.Order.desc("createdAt"),
-                    Sort.Order.asc("id")
-            );
+            case "newest" ->
+                Sort.by(
+                Sort.Order.desc("createdAt"),
+                Sort.Order.asc("id")
+                );
 
-            case "popular" -> Sort.by(
-                    Sort.Order.desc("score"),
-                    Sort.Order.asc("id")
-            );
+            case "popular" ->
+                Sort.by(
+                Sort.Order.desc("score"),
+                Sort.Order.asc("id")
+                );
 
-            default -> throw new IllegalArgumentException(
-                    "Unsupported sort option. Use 'newest' or 'popular'."
-            );
+            default ->
+                throw new IllegalArgumentException(
+                        "Unsupported sort option. Use 'newest' or 'popular'."
+                );
         };
 
         Pageable pageable = PageRequest.of(page, size, sorting);
@@ -184,8 +194,8 @@ public class PostService {
     private Post findPost(String postId) {
 
         return postRepository.findById(postId)
-                .orElseThrow(() ->
-                        new PostNotFoundException("Post not found"));
+                .orElseThrow(()
+                        -> new PostNotFoundException("Post not found"));
     }
 
     // VERIFY POST OWNERSHIP
