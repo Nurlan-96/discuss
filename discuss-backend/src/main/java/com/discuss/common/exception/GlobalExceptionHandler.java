@@ -1,4 +1,3 @@
-
 package com.discuss.common.exception;
 
 import java.util.HashMap;
@@ -12,6 +11,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.discuss.comment.exception.CommentEditExpiredException;
+import com.discuss.comment.exception.CommentNotFoundException;
+import com.discuss.comment.exception.CommentOwnershipException;
 import com.discuss.post.exception.PostNotFoundException;
 import com.discuss.post.exception.PostOwnershipException;
 import com.discuss.user.exception.DuplicateEmailException;
@@ -55,12 +57,12 @@ public class GlobalExceptionHandler {
 
         Map<String, String> errors = new HashMap<>();
 
-        ex.getBindingResult().getFieldErrors().forEach(error ->
-                errors.put(error.getField(), error.getDefaultMessage())
+        ex.getBindingResult().getFieldErrors().forEach(error
+                -> errors.put(error.getField(), error.getDefaultMessage())
         );
 
-        ex.getBindingResult().getGlobalErrors().forEach(error ->
-                errors.put("general", error.getDefaultMessage())
+        ex.getBindingResult().getGlobalErrors().forEach(error
+                -> errors.put("general", error.getDefaultMessage())
         );
 
         return ResponseEntity
@@ -104,5 +106,32 @@ public class GlobalExceptionHandler {
                 .body(Map.of(
                         "error", "Invalid username/email or password"
                 ));
+    }
+
+    @ExceptionHandler(CommentNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleCommentNotFound(
+            CommentNotFoundException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(CommentOwnershipException.class)
+    public ResponseEntity<Map<String, String>> handleCommentOwnership(
+            CommentOwnershipException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(CommentEditExpiredException.class)
+    public ResponseEntity<Map<String, String>> handleCommentEditExpired(
+            CommentEditExpiredException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(Map.of("error", ex.getMessage()));
     }
 }

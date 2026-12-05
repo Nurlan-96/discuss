@@ -79,7 +79,8 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/v1/posts",
                                 "/api/v1/posts/**",
-                                "/api/v1/users/**"
+                                "/api/v1/users/**",
+                                "/api/v1/comments/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
