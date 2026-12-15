@@ -457,3 +457,72 @@ Content-Type: application/json
 ### Delete comment (soft delete)
 DELETE {{baseUrl}}/api/v1/comments/{{createComment.response.body.$.id}}
 Authorization: Bearer {{token}}
+
+
+### VOTING
+
+### 1. Jane upvotes John's post
+PUT {{baseUrl}}/api/v1/posts/{{postId}}/vote
+Authorization: Bearer {{otherToken}}
+Content-Type: application/json
+
+{
+  "value": 1
+}
+
+### 2. Jane repeats the upvote (score should not change)
+PUT {{baseUrl}}/api/v1/posts/{{postId}}/vote
+Authorization: Bearer {{otherToken}}
+Content-Type: application/json
+
+{
+  "value": 1
+}
+
+### 3. Jane changes her vote to downvote (score should decrease by 2)
+PUT {{baseUrl}}/api/v1/posts/{{postId}}/vote
+Authorization: Bearer {{otherToken}}
+Content-Type: application/json
+
+{
+  "value": -1
+}
+
+### 4. Jane removes her vote (score should increase by 1)
+DELETE {{baseUrl}}/api/v1/posts/{{postId}}/vote
+Authorization: Bearer {{otherToken}}
+
+### 5. Invalid vote value (should return 400)
+PUT {{baseUrl}}/api/v1/posts/{{postId}}/vote
+Authorization: Bearer {{otherToken}}
+Content-Type: application/json
+
+{
+  "value": 5
+}
+
+### 6. Unauthenticated vote (should return 401)
+PUT {{baseUrl}}/api/v1/posts/{{postId}}/vote
+Content-Type: application/json
+
+{
+  "value": 1
+}
+
+### 7. Self-voting (should return 400)
+PUT {{baseUrl}}/api/v1/posts/{{postId}}/vote
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "value": 1
+}
+
+### 8. Vote on a nonexistent post (should return 404)
+PUT {{baseUrl}}/api/v1/posts/000000000000000000000000/vote
+Authorization: Bearer {{otherToken}}
+Content-Type: application/json
+
+{
+  "value": 1
+}
