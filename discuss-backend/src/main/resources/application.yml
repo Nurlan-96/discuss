@@ -4,7 +4,7 @@ spring:
     name: discuss
 
   mongodb:
-    uri: mongodb://localhost:27017/discuss
+    uri: mongodb://localhost:27017/discuss?replicaSet=rs0
 
   data:
     mongodb:
